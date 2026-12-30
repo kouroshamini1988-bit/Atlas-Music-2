@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sound Atlas 声音地图</title>
+<meta name="claude:search" content="A landscape world music adventure game for children, in English and Chinese. Guides lead players through ten regions: meet instruments and master musicians, explore scales and guess sounds. A colorful level map game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#1b1245}
+body{font-family:'Baloo 2',system-ui,sans-serif;color:#3a2152;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#game,#stage{position:relative;height:100%;overflow:hidden}#bg{position:absolute;inset:0;width:100%;height:100%}
+#stage{display:flex;flex-direction:column;gap:6px;padding:6px 10px}.in{animation:in .6s cubic-bezier(.2,1.2,.4,1)}@keyframes in{from{transform:translateX(100%)}}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{background:#fff;border-radius:99px;padding:2px 14px;font-weight:800}
+button,label.btn{font:800 14px 'Baloo 2',system-ui;color:#fff;background:#ff8a1f;border:3px solid #fff;border-radius:16px;box-shadow:0 4px 0 #a84a00;padding:4px 12px;min-height:40px;touch-action:manipulation;cursor:pointer}
+.row{flex:1;display:flex;min-height:0;gap:10px}.guide{width:24%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0}
+.bubble{background:#fff;border-radius:16px;padding:5px 9px;font-size:clamp(11px,3.3vh,17px);line-height:1.25;overflow:auto;flex-shrink:1;min-height:0}
+.guide svg{height:46%;flex:none;margin-top:6px;animation:idle 2.4s ease-in-out infinite}@keyframes idle{50%{transform:translateY(-5px)}}.cheer svg{animation:cheer .5s 3}@keyframes cheer{50%{transform:translateY(-24px) rotate(6deg)}}
+#play{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:8px;min-width:0;overflow:auto}
+.card{width:32%;height:100%;background:#fff;border-radius:18px;padding:5px;display:flex;flex-direction:column;gap:3px;min-height:0;box-shadow:0 5px 0 #0004;font-size:clamp(11px,3vh,15px);line-height:1.2;text-align:center}
+.card.got{background:#dcffca}.pic{height:38%;flex:none;display:grid;place-items:center;overflow:hidden}.pic img{width:100%;height:100%;object-fit:contain}.info{flex:1;overflow:auto;min-height:0}
+.orb{width:clamp(44px,7vw,68px);height:clamp(44px,7vw,68px);border-radius:50%;padding:0;background:#7c4dff;box-shadow:0 5px 0 #3f1f99}.next{background:#ffd21f;color:#3a2152;animation:pulse .6s infinite alternate}@keyframes pulse{to{scale:1.1}}
+.node{position:absolute;width:clamp(58px,19vh,96px);height:clamp(58px,19vh,96px);border-radius:50%;font-size:clamp(10px,2.8vh,15px);padding:2px}.node:disabled{background:#98a;box-shadow:0 4px 0 #546}
+.cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4%;color:#fff;text-align:center;background:radial-gradient(circle at 75% 45%,#6d3fd1,#1b1245 70%)}.cover svg{height:90%;max-width:45%}.cover h1{font-size:clamp(30px,13vh,76px);line-height:1;color:#ffd76a;text-shadow:0 5px 0 #a84a00}
+.spin{transform-origin:200px 200px;animation:spin 60s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#turn{display:none;position:fixed;inset:0;background:#4b2a8a;color:#fff;place-content:center;text-align:center;font-size:24px;z-index:9;padding:20px}@media(orientation:portrait){#turn{display:grid}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="game"><svg id="bg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div id="stage"></div></div>
+<div id="turn">Turn your phone sideways to play<br>请把手机横过来</div>
+<script>
+/* [region, guide, sky, land, outfit, hair, skin, hairStyle, hat, greeting,
+    instruments [name, Wikipedia title, masters, background, isDrum], modes [name, cents]] */
+const R=[
+['Iran 伊朗','Shirin','#79d8e6','#e8a94f','#00877f','#2b1b17','#e7b48b',1,3,'Persian classical music grows from dastgahs, learned through a collection called the radif.',
+[['Santur','Santur','Faramarz Payvar, Parviz Meshkatian','A trapezoid dulcimer struck with two light hammers.'],['Tar','Tar_(string_instrument)','Jalil Shahnaz, Hossein Alizadeh','A long-necked lute with a double-bowl wooden body and skin top.'],['Ney','Ney','Hassan Kassai, Mohammad Mousavi','An ancient end-blown reed flute with a breathy voice.']],
+[['Shur 舒尔',[0,140,300,500,700,800,1000,1200]],['Mahur 马胡尔',[0,200,400,500,700,900,1100,1200]]]],
+['India 印度','Arjun','#ffc48a','#6fbf5a','#e8641b','#17110f','#b9794f',0,2,'A raga has its own notes, paths and mood, often tied to a time of day.',
+[['Sitar','Sitar','Ravi Shankar, Vilayat Khan','A long-necked lute whose hidden strings ring in sympathy.'],['Tabla','Tabla','Alla Rakha, Zakir Hussain','A pair of hand drums with tuned skins.',1],['Bansuri','Bansuri','Pannalal Ghosh, Hariprasad Chaurasia','A side-blown bamboo flute linked in stories with Krishna.']],
+[['Yaman 雅曼',[0,204,386,590,702,884,1088,1200]],['Bhairav 派拉夫',[0,112,386,498,702,814,1088,1200]]]],
+['China 中国','Mei','#a9d6ff','#4fae8b','#c62f32','#141018','#f0c29c',2,4,'Much Chinese music uses five notes: gong, shang, jue, zhi and yu.',
+[['Guzheng','Guzheng','Cao Dongfu, Wang Changyuan','A long zither with a movable bridge under each string.'],['Erhu','Erhu','Abing, Min Huifen','A two-string fiddle with the bow held between the strings.'],['Dizi','Dizi_(instrument)','Feng Zicun, Lu Chunling','A bamboo flute with a buzzing membrane.']],
+[['Gong 宫调式',[0,204,408,702,906,1200]],['Yu 羽调式',[0,294,498,702,996,1200]]]],
+['Japan 日本','Haru','#ffd1e3','#7f9e62','#5b4b9e','#1b1416','#f1c7a3',0,5,'Japanese music treasures ma, the living space between sounds.',
+[['Koto','Koto_(instrument)','Michio Miyagi, Tadao Sawai','A 13-string zither played with finger picks.'],['Shakuhachi','Shakuhachi','Goro Yamaguchi, Watazumi Doso','An end-blown bamboo flute once played by wandering Zen monks.'],['Shamisen','Shamisen','Takahashi Chikuzan','A three-string lute struck with a large plectrum.']],
+[['Miyako-bushi 都节',[0,100,500,700,800,1200]],['Yo 阳音阶',[0,200,500,700,900,1200]]]],
+['Arab world 阿拉伯','Layla','#ffdc9a','#c9804a','#0e6b8c','#2a1710','#d59a6c',1,3,'A maqam is a melodic world with its own notes and pathways.',
+[['Oud','Oud','Riad Al Sunbati, Munir Bashir','A fretless pear-shaped lute, a relative of the European lute.'],['Qanun','Qanun_(instrument)','Julien Jalal Eddine Weiss','A plucked zither with small levers that change the tuning.'],['Riq','Riq','Michel Merhej Baklouk','A small tambourine that guides the rhythm.',1]],
+[['Rast 拉斯特',[0,200,350,500,700,900,1050,1200]],['Hijaz 希贾兹',[0,100,400,500,700,800,1000,1200]]]],
+['Baroque Europe 巴洛克','Clara','#c9d4ff','#8a9a5b','#7b1f4b','#c98b3a','#f4cdb0',2,0,'Baroque music (about 1600 to 1750) loves ornaments and a strong bass line.',
+[['Harpsichord','Harpsichord','Wanda Landowska, Gustav Leonhardt','A keyboard that plucks its strings.'],['Baroque violin','Baroque_violin','Arcangelo Corelli, Sigiswald Kuijken','An earlier setup of the violin, often with gut strings.'],['Recorder','Recorder_(musical_instrument)','Frans Brüggen','A whistle-like flute with a gentle, clear tone.']],
+[['Dorian 多利亚',[0,200,300,500,700,900,1000,1200]],['Harmonic minor 和声小调',[0,200,300,500,700,800,1100,1200]]]],
+['Scandinavia 北欧','Freya','#bfe8f2','#4d7c6f','#2e5a88','#e8c46a','#f6d3bc',1,5,'Around the Nordic and Baltic lands, bowed strings carry dance tunes and drones.',
+[['Talharpa','Talharpa','Styrbjörn Bergelt','A bowed lyre known from Estonian-Swedish communities.'],['Jouhikko','Jouhikko','Rauno Nieminen','A Finnish bowed lyre with horsehair strings.'],['Nyckelharpa','Nyckelharpa','Eric Sahlström','A Swedish keyed fiddle, a neighbour of the bowed lyres.']],
+[['Dorian 多利亚',[0,200,300,500,700,900,1000,1200]],['Lydian 利底亚',[0,200,400,600,700,900,1100,1200]]]],
+['Hawaiʻi 夏威夷','Keoni','#8fe3ff','#2f9e6a','#e0457b','#1c120d','#b87a52',0,4,'Hawaiian music joins chant and dance, with later guitar and song styles.',
+[['Nose flute','Nose_flute','Anthony Natividad','The ʻohe hano ihu is a bamboo flute played with the breath from the nose.'],['Ukulele','Ukulele','Eddie Kamae, Israel Kamakawiwoʻole','Grew from small guitars brought by Portuguese settlers.'],['Steel guitar','Steel_guitar','Joseph Kekuku, Sol Hoʻopiʻi','A sliding bar makes its singing glide.']],
+[['Few-note flute pattern 笛调',[0,200,400,700]],['Major 大调',[0,200,400,500,700,900,1100,1200]]]],
+['West Africa 西非','Ama','#ffd36b','#a9622f','#1f8a4c','#120c0a','#7a4a30',2,3,'In West Africa, griot families pass on history through music.',
+[['Balafon','Balafon','El Hadj Djeli Sory Kouyaté','A wooden xylophone with gourd resonators.'],['Kora','Kora_(instrument)','Toumani Diabaté, Sona Jobarteh','A 21-string harp-lute with a large gourd body.'],['Djembe','Djembe','Mamady Keïta, Famoudou Konaté','A goblet drum played with bare hands.',1]],
+[['Pentatonic 五声音阶',[0,200,400,700,900,1200]],['Sauta 绍塔调弦',[0,200,400,600,700,900,1100,1200]]]],
+['Indonesia 印尼','Dewi','#b9f0d0','#3f8f4f','#a4328f','#130d10','#c98a60',2,4,'Gamelan is an ensemble of gongs and metal keys that sounds as one.',
+[['Gender','Gendèr','I Wayan Loceng','Thin bronze keys over tube resonators, played with two mallets.'],['Saron','Saron_(instrument)','K.R.T. Wasitodiningrat (gamelan master)','Bronze bars that often carry the core melody.'],['Gong ageng','Gong_ageng','R.L. Martopangrawit (gamelan master)','The great gong that marks the end of a musical cycle.']],
+[['Slendro 斯连德罗',[0,240,480,720,960,1200]],['Pelog 佩洛格',[0,120,270,540,670,785,950,1200]]]]];
+/* Recordings chosen in advance. Others are looked up when the game runs. */
+const PIN={Sitar:'Sitar clipping.ogg',Bansuri:'Sample2.ogg',Dizi:'DiZi Chinese Flute Sample.ogg',Erhu:'江河水.ogg',Koto:'Koto performance.ogg',Shakuhachi:'Shakuhachi-flute-440Hz.ogg',Shamisen:'Shamisenwithvocals 2006.ogg'};
+const $=s=>document.querySelector(s),stage=$('#stage'),cache={};
+let level=0;try{level=+localStorage.getItem('atlasLevel')||0}catch(e){}
+let ac,now;function wake(){ac=ac||new(window.AudioContext||window.webkitAudioContext)();try{navigator.audioSession.type='playback'}catch(e){}ac.resume()}
+const api=async(host,q)=>(await fetch(`https://${host}/w/api.php?format=json&origin=*&action=query&${q}`)).json();
+const AUD=/\.(ogg|oga|mp3|wav|flac|opus)$/i,BAD=/pronunc|LL-Q|^File:[a-z]{2,3}(-[a-z]{2})?-/i;
+/* Returns {buf, page, credit} for an instrument, or null */
+function sample(i){return cache[i[0]]||(cache[i[0]]=(async()=>{
+ let titles=PIN[i[0]]?['File:'+PIN[i[0]]]:[];
+ if(!titles.length){const a=await api('en.wikipedia.org','prop=images&imlimit=200&redirects=1&titles='+encodeURIComponent(i[1]));
+  titles=Object.values(a.query.pages).flatMap(p=>p.images||[]).map(x=>x.title).filter(t=>AUD.test(t)&&!BAD.test(t))}
+ if(!titles.length){const s=await api('commons.wikimedia.org','list=search&srnamespace=6&srsearch='+encodeURIComponent(`filetype:audio intitle:"${i[0]}"`));titles=s.query.search.map(x=>x.title).filter(t=>!BAD.test(t))}
+ for(const t of titles.slice(0,5)){const d=await api('commons.wikimedia.org','prop=videoinfo&viprop=url|size|derivatives|extmetadata&titles='+encodeURIComponent(t));
+  const v=Object.values(d.query.pages)[0].videoinfo?.[0];if(!v||v.duration>320)continue;
+  const mp3=(v.derivatives||[]).find(x=>x.type.includes('mpeg'));const buf=await ac.decodeAudioData(await(await fetch(mp3?mp3.src:v.url)).arrayBuffer());
+  const m=v.extmetadata||{};return{buf,page:v.descriptionurl,credit:`${t.slice(5)}, ${(m.Artist?.value||'see file page').replace(/<[^>]*>/g,'')}, ${m.LicenseShortName?.value||'see licence'}`}}
+ return null})().catch(()=>{delete cache[i[0]];return null}))}
+/* Play part of a recording with a gradual fade */
+function play(buf,from,dur,rate=1){if(now)try{now.stop()}catch(e){}
+ const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;s.playbackRate.value=rate;
+ g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.9,t+.03);g.gain.setValueAtTime(.9,t+dur*.25);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ s.connect(g).connect(ac.destination);s.start(t,from);s.stop(t+dur);now=s}
+function start(buf){const d=buf.getChannelData(0);let n=0;while(n<d.length-1&&Math.abs(d[n])<.03)n++;return n<d.length-1?n/buf.sampleRate:0}
+/* Find one clear note inside a recording and measure its pitch */
+function grain(x){if(x.grain)return x.grain;const d=x.buf.getChannelData(0),sr=x.buf.sampleRate,W=2048,c=[];
+ for(let at=0;at+W*3<d.length&&at<sr*40;at+=sr/5|0){let e=0;for(let k=0;k<W;k++)e+=d[at+k]**2;c.push([e,at])}
+ let best={q:0,at:0,f:294};
+ c.sort((a,b)=>b[0]-a[0]).slice(0,15).forEach(([,at])=>{const r=[];let max=0;
+  for(let L=sr/1200|0;L<sr/90;L++){let a=0,p=0,q=0;for(let k=0;k<W;k+=2){const u=d[at+k],v=d[at+k+L];a+=u*v;p+=u*u;q+=v*v}r[L]=a/Math.sqrt(p*q||1);max=Math.max(max,r[L])}
+  const L=r.findIndex((v,k)=>v>max*.92&&v>=r[k+1]&&v>=r[k-1]);if(L>0&&max>best.q)best={q:max,at:at/sr,f:sr/L}});
+ return x.grain=best}
+function scaleNote(x,c){const g=grain(x),octave=2**Math.round(Math.log2(g.f/293.66));play(x.buf,g.at,1.4,293.66*octave*2**(c/1200)/g.f)}
+/* Guide character */
+function person(r){const[,name,,,top,hair,skin,style,hat]=r;
+ const back=style===1?`<path d="M20 46Q12 108 34 106H86Q108 108 100 46Z" fill="${hair}"/>`:style===2?`<circle cx="60" cy="10" r="13" fill="${hair}"/>`:'';
+ const hats=['',`<path d="M32 30Q60 -4 88 30Z" fill="${top}"/>`,`<path d="M29 36Q24 2 60 4T91 36Q60 16 29 36Z" fill="#f3e7c9"/><circle cx="60" cy="16" r="5" fill="#2a9df4"/>`,`<path d="M27 46Q20 4 60 7T93 46Q84 20 60 20T27 46Z" fill="#ffb703"/><path d="M33 26Q60 10 87 26" stroke="#d1495b" stroke-width="3" fill="none"/>`,`<g transform="translate(88 30)" fill="#ff6fa5"><circle cy="-7" r="6"/><circle cx="7" r="6"/><circle cy="7" r="6"/><circle cx="-7" r="6"/><circle r="4" fill="#ffd21f"/></g>`,`<path d="M31 34Q60 20 89 34" stroke="#d1495b" stroke-width="7" fill="none"/>`];
+ const eye=x=>`<ellipse cx="${x}" cy="49" rx="6" ry="7" fill="#fff"/><circle cx="${x+1}" cy="50" r="4.5" fill="#4a2c1a"/><circle cx="${x+1}" cy="50" r="2.2"/><circle cx="${x+3}" cy="47" r="1.6" fill="#fff"/><path d="M${x-7} 39q7-4 14 0" stroke="${hair}" stroke-width="2.5" fill="none"/>`;
+ return `<svg viewBox="0 0 120 200" role="img" aria-label="${name}"><defs><linearGradient id="cl" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#000" stop-opacity=".2"/></linearGradient></defs><ellipse cx="60" cy="193" rx="42" ry="6" opacity=".2"/>${back}
+<path d="M47 148v40M73 148v40" stroke="#3d2c5e" stroke-width="14"/><path d="M36 190q8-12 20 0zM64 190q12-12 20 0z" fill="#6b3a1e" stroke="#3a1d0e" stroke-width="3"/>
+<path d="M39 90L18 122l-2 18M81 90l23-10 4-24" stroke="${top}" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g fill="${skin}"><circle cx="16" cy="144" r="7"/><circle cx="108" cy="50" r="7"/><path d="M52 72h16v16H52z"/></g>
+<path id="b" d="M40 82Q60 76 80 82L94 160Q60 172 26 160Z" fill="${top}"/><path d="M40 82Q60 76 80 82L94 160Q60 172 26 160Z" fill="url(#cl)"/>
+<path d="M50 81L60 100L70 81M60 100V164M30 150Q60 162 90 150" stroke="#ffd76a" stroke-width="3" fill="none"/><path d="M36 122Q60 130 84 122" stroke="#7a2f5f" stroke-width="8" fill="none"/><g fill="#fff" opacity=".7"><circle cx="45" cy="141" r="3"/><circle cx="75" cy="141" r="3"/><circle cx="48" cy="106" r="3"/><circle cx="72" cy="106" r="3"/></g>
+<ellipse cx="30" cy="50" rx="5" ry="8" fill="${skin}"/><ellipse cx="90" cy="50" rx="5" ry="8" fill="${skin}"/><ellipse cx="60" cy="48" rx="30" ry="32" fill="${skin}"/>
+<path d="M30 48Q24 12 60 14T90 48Q82 30 66 28Q50 42 30 48Z" fill="${hair}"/>${eye(48)}${eye(72)}<path d="M60 52q-4 9 2 10" stroke="#8a4a35" stroke-width="2" fill="none"/><path d="M49 67q11 12 22 0z" fill="#8e2f3b" stroke="#6b1f2a" stroke-width="2"/><g fill="#ff6b6b" opacity=".35"><circle cx="39" cy="62" r="5"/><circle cx="81" cy="62" r="5"/></g>${hats[hat]}</svg>`}
+function scene(sky,land){$('#bg').innerHTML=`<rect width="800" height="400" fill="${sky}"/><circle cx="680" cy="80" r="42" fill="#fff6a8"/><g fill="#fff" opacity=".8"><ellipse cx="160" cy="80" rx="70" ry="24"/><ellipse cx="460" cy="50" rx="55" ry="18"/></g><path d="M0 290Q150 140 320 270T800 220V400H0Z" fill="${land}" opacity=".6"/><path d="M0 330Q220 270 430 340T800 310V400H0Z" fill="${land}"/>`}
+function el(p,tag,cls,html){const e=document.createElement(tag);e.className=cls;e.innerHTML=html;p.append(e);return e}
+function slide(){if(now)try{now.stop()}catch(e){}stage.classList.remove('in');void stage.offsetWidth;stage.classList.add('in');stage.innerHTML=''}
+function full(){const d=document,e=d.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;
+ if(d.fullscreenElement||d.webkitFullscreenElement)return(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+ const no=()=>{const m=el(document.body,'div','bubble','Full screen is not available here. On iPhone, tap Share, then Add to Home Screen, and open the game from that icon.');m.style.cssText='position:fixed;left:10%;right:10%;bottom:12px;z-index:8;box-shadow:0 4px 16px #0008';setTimeout(()=>m.remove(),6000)};
+ if(!f)return no();Promise.resolve(f.call(e)).catch(no)}
+function cover(){slide();const icons=R.map((r,k)=>{const a=k*36*Math.PI/180,x=200+160*Math.cos(a),y=200+160*Math.sin(a);return `<circle cx="${x}" cy="${y}" r="32" fill="${r[4]}" stroke="#ffd76a" stroke-width="4"/>`+(k%3===0?`<path transform="translate(${x-14} ${y-18})" d="M8 28a7 6 0 1 0 6 6V8l14 6V6L11 0v28z" fill="#fff"/>`:k%3===1?`<g transform="translate(${x} ${y})" fill="#fff"><ellipse cy="9" rx="12" ry="14"/><path d="M-2-25h4V5h-4z"/><circle cy="9" r="4" fill="#3a2152"/></g>`:`<g transform="translate(${x} ${y})" stroke="#fff" stroke-width="5"><ellipse cy="-9" rx="16" ry="6" fill="#ffd76a"/><path d="M-16-9L-8 20H8L16-9" fill="none"/></g>`)}).join('');
+ const c=el(stage,'div','cover',`<div><h1>Sound<br>Atlas</h1><h2>声音地图</h2><p>A world music adventure<br>世界音乐互动探索</p><p id="go"></p></div><svg viewBox="0 0 400 400" aria-hidden="true"><g class="spin">${icons}</g><circle cx="200" cy="200" r="105" fill="#2a9df4" stroke="#fff" stroke-width="6"/><path d="M125 140q40-45 85-25t-10 50-45 35-30-60M215 215q45-25 75 5t-20 60-40-10-15-55" fill="#58c46b"/><g fill="none" stroke="#fff" opacity=".4" stroke-width="2"><ellipse cx="200" cy="200" rx="50" ry="105"/><path d="M95 200h210M110 150h180M110 250h180"/></g></svg>`);
+ el(c.querySelector('#go'),'button','next','Start the journey').onclick=()=>{wake();map()};el(c.querySelector('#go'),'button','','Full screen').onclick=full}
+function map(){slide();scene('#8fdcff','#5ec46a');const h=el(stage,'div','hud','');el(h,'button','','Cover').onclick=cover;el(h,'span','pill','Choose a level');el(h,'button','','Full screen').onclick=full;
+ const m=el(stage,'div','row','');m.style.position='relative';R.forEach((r,k)=>{const b=el(m,'button','node'+(k===level?' next':''),`${k+1}<br>${r[0].replace(/ (?=\S*$)/,'<br>')}`);
+  b.style.left=(k<5?k*20+3:(9-k)*20+3)+'%';b.style.top=(k<5?(k%2?16:3):(k%2?64:52))+'%';b.disabled=k>level;b.onclick=()=>{wake();stageOf(k,0)}})}
+function stageOf(k,step){const r=R[k],[region,name,sky,land,,,,,,hello,inst,modes]=r;slide();scene(sky,land);
+ const h=el(stage,'div','hud','');el(h,'button','','Map').onclick=map;el(h,'span','pill',`${region}: step ${step+1} of 3`);el(h,'button','','Full screen').onclick=full;
+ const row=el(stage,'div','row',''),g=el(row,'div','guide',''),say=el(g,'div','bubble','');g.insertAdjacentHTML('beforeend',person(r));
+ const box=el(row,'div','','');box.id='play';let over=false;const talk=t=>say.innerHTML=`<b>${name}:</b> ${t}`;
+ function win(){if(over)return;over=true;g.classList.add('cheer');talk('Wonderful! You earned a star.');el(h,'button','next','Next').onclick=()=>{if(step<2)stageOf(k,step+1);else{level=Math.max(level,k+1);try{localStorage.setItem('atlasLevel',level)}catch(e){}map()}}}
+ const fail='No recording loaded. Check the internet, or add your own.';
+ if(step===0){talk(hello+' Tap each Listen button.');const got=new Set();inst.forEach(i=>{const c=el(box,'div','card',`<div class="pic">Photo loading</div><b>${i[0]}</b><div class="info">${i[3]}<br><b>Masters:</b> ${i[2]}<br><small></small></div>`),pic=c.firstChild,cr=c.querySelector('small');
+   fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(i[1])).then(a=>a.json()).then(d=>{const img=new Image();img.alt=i[0];img.onload=()=>pic.replaceChildren(img);img.onerror=()=>pic.textContent='Photo unavailable';img.src=d.thumbnail.source;
+     el(c.querySelector('.info'),'div','',`<a href="${d.content_urls.mobile.page}" target="_blank">Photo source</a>`)}).catch(()=>pic.textContent='Photo unavailable');
+   el(c,'button','','Listen').onclick=async()=>{wake();talk('Loading '+i[0]+'…');const x=await sample(i);if(x){play(x.buf,start(x.buf),9);cr.innerHTML=`<a href="${x.page}" target="_blank">${x.credit}</a>`;talk(i[0]+': listen to its colour.')}else talk(fail);
+     c.classList.add('got');got.add(i[0]);if(got.size===3)win()};
+   const l=el(c,'label','btn','Add my sound<input type="file" accept="audio/*" hidden>');l.lastChild.onchange=async e=>{wake();try{const buf=await ac.decodeAudioData(await e.target.files[0].arrayBuffer());cache[i[0]]=Promise.resolve({buf,page:'#',credit:'Your own file'});talk('Sound added. Tap Listen.')}catch(x){talk('That file could not be read.')}}})}
+ if(step===1){let round=0,at=0,pick=inst.find(i=>!i[4]);const draw=()=>{const[mode,c]=modes[round];at=0;box.innerHTML='';talk(`${mode}: choose an instrument, then tap the glowing notes. Real tunings vary between players.`);
+   inst.filter(i=>!i[4]).forEach(i=>el(box,'button',i===pick?'next':'',i[0]).onclick=()=>{pick=i;draw()});el(box,'div','','').style.width='100%';
+   const pads=c.map((cents,n)=>{const b=el(box,'button','orb',n+1);b.onclick=async()=>{wake();const x=await sample(pick);if(!b.isConnected)return;x?scaleNote(x,cents):talk(fail);if(n!==at)return;b.classList.remove('next');if(++at<c.length)pads[at].classList.add('next');else if(round)win();else{round=1;setTimeout(draw,900)}};return b});pads[0].classList.add('next')};draw()}
+ if(step===2){talk('Mystery sound! Press Listen, then pick the instrument.');let q=0,order=[];const listen=el(box,'button','next','Listen');el(box,'div','','').style.width='100%';
+  Promise.all(inst.map(sample)).then(s=>{order=inst.filter((i,n)=>s[n]).sort(()=>Math.random()-.5);if(!order.length){talk(fail+' Tap Next to move on.');win()}});
+  listen.onclick=async()=>{wake();if(order[q]){const x=await sample(order[q]);if(x)play(x.buf,start(x.buf),6)}else talk('Still loading, try again soon.')};
+  inst.forEach(i=>el(box,'button','',i[0]).onclick=()=>{if(over||!order.length)return;if(i!==order[q])return talk('Listen once more and try again.');++q<order.length?talk('Yes! Press Listen for the next one.'):win()})}}
+cover();
+</script></body></html>
